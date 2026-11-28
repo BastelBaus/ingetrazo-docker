@@ -100,7 +100,7 @@ echo "  ok  both engines up with the same secret, no leftovers"
 
 echo "-- nothing but the engine listens, and no process runs as root"
 for c in "$mcp" "$render"; do
-  docker exec "$c" python - <<'PY'
+  docker exec -i "$c" python - <<'PY'
 import os
 for pid in filter(str.isdigit, os.listdir("/proc")):
     try:
@@ -120,7 +120,7 @@ wait_healthy "$mcp"
   "http://127.0.0.1:$RENDER_PORT" "$RENDER_TOKEN" "$WORK"
 
 echo "-- an engine whose IngeTrazo dies ends, so Docker restarts it"
-docker exec "$P-race-2" python - <<'PY'
+docker exec -i "$P-race-2" python - <<'PY'
 import os, signal
 for pid in filter(str.isdigit, os.listdir("/proc")):
     try:
