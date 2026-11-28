@@ -80,7 +80,8 @@ Volumes: `/data` (models; read-only for `render`), `/cache` (`render`: shared wi
 docker build -t ingetrazo-docker:dev .
 docker build -t ingetrazo-docker:upstream \
   --build-arg INGETRAZO_REPO=https://github.com/ingelibre/ingetrazo --build-arg INGETRAZO_REF=v0.6.3.3 .
-IMAGE=ingetrazo-docker:dev tests/smoke.sh
+IMAGE=ingetrazo-docker:dev tests/smoke.sh     # a few minutes, every PR
+IMAGE=ingetrazo-docker:dev tests/full.sh      # the long run before a release
 ```
 
 `INGETRAZO_REPO` / `INGETRAZO_REF` choose the IngeTrazo (default: the fork, pinned to a commit);
