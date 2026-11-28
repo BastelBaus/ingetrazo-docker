@@ -96,10 +96,12 @@ class PathConfinementTest(unittest.TestCase):
             self.assertIsNotNone(self.check(tool, {"path": str(self.data / "x")}), tool)
             self.assertIsNotNone(self.check(tool, {"path": str(self.outside / "x")}), tool)
         # Without a path only the tools that answer with the image itself.
-        self.assertIsNone(self.check("render_sheet", {}))
-        self.assertIsNone(self.check("screenshot", {}))
-        for tool in ("export_pdf", "export_view", "export_file"):
+        for tool in ("render_sheet", "screenshot", "export_view"):
+            self.assertIsNone(self.check(tool, {}), tool)
+            self.assertIsNone(self.check(tool, {}, "mcp"), tool)
+        for tool in ("export_pdf", "export_file"):
             self.assertIsNotNone(self.check(tool, {}), tool)
+            self.assertIsNotNone(self.check(tool, {}, "mcp"), tool)
 
     def test_mcp_engine_writes_below_the_data_folder_only(self):
         for tool in engine_server.WRITE_TOOLS:

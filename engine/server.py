@@ -63,7 +63,7 @@ ENGINE_TOOLS = frozenset({
 WRITE_TOOLS = frozenset({"export_pdf", "export_view", "export_file",
                          "screenshot", "render_sheet", "save_document"})
 #: Without a ``path`` these answer with the image itself and write nothing.
-INLINE_TOOLS = frozenset({"render_sheet", "screenshot"})
+INLINE_TOOLS = frozenset({"render_sheet", "screenshot", "export_view"})
 #: Tools whose ``path`` is read, always below the data folder.
 READ_TOOLS = frozenset({"open_document", "import_file"})
 #: Never, in either mode: the container's lifetime is Docker's.

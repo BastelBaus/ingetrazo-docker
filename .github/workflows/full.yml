@@ -65,6 +65,14 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,scope=${{ matrix.arch }},mode=max
 
+      - name: Qt and Python in the image
+        run: |
+          docker run --rm --entrypoint sh ingetrazo-docker:full -c \
+            'uname -m; python --version; pip list 2>/dev/null | grep -iE "^(pyside6|shiboken6|numpy)"' \
+            | tee versions.txt
+          { echo "### Versions (${{ matrix.arch }})"; echo; echo '```'; cat versions.txt; echo '```'; } \
+            >> "$GITHUB_STEP_SUMMARY"
+
       - name: Smoke test
         env:
           IMAGE: ingetrazo-docker:full

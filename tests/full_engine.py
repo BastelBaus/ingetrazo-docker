@@ -123,6 +123,8 @@ def main():
 
     def inline():
         call(RENDER, "render_sheet", {"sheet": 1, "dpi": 30})
+        if names:
+            call(RENDER, "export_view", {"view": names[0], "width": 160, "height": 100})
         call(RENDER, "screenshot", {"width": 160, "height": 100, "view": "iso", "fit": True})
     check("inline images (no file written)", inline)
 
