@@ -168,12 +168,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
-        if status >= 400:
+        if status >= 400 or self._unread_body():
             # The body may be unread: never take it for the next request.
             self.send_header("Connection", "close")
             self.close_connection = True
         self.end_headers()
         self.wfile.write(data)
+
+    def _unread_body(self) -> bool:
+        """A body this handler never reads: on a GET, or chunked (only
+        Content-Length is supported)."""
+        if self.headers.get("Transfer-Encoding"):
+            return True
+        return self.command != "POST" and (self.headers.get("Content-Length") or "0") != "0"
 
     def do_GET(self):
         if urlsplit(self.path).path == "/healthz":

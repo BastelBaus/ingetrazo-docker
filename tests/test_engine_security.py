@@ -243,7 +243,34 @@ class HttpTest(unittest.TestCase):
                 except TimeoutError:            # kept open: the body was read as a request
                     pass
             self.assertEqual(got.count(b"HTTP/1."), 1, got)
+        # A body on a GET, and a chunked body (the engine reads neither).
+        for raw in ((f"GET /healthz HTTP/1.1\r\nHost: x\r\nContent-Length: {len(inner)}"
+                     f"\r\n\r\n{inner}").encode(),
+                    (f"POST /call HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {TOKEN}\r\n"
+                     f"Transfer-Encoding: chunked\r\n\r\n0\r\n\r\n{inner}").encode()):
+            with socket.create_connection(("127.0.0.1", self.port), timeout=3) as s:
+                s.sendall(raw)
+                got = b""
+                try:
+                    while chunk := s.recv(65536):
+                        got += chunk
+                except TimeoutError:
+                    pass
+            self.assertEqual(got.count(b"HTTP/1."), 1, got)
         self.assertEqual(self.fake.calls, [])
+
+    def test_keep_alive_still_works(self):
+        import socket
+        req = b"GET /healthz HTTP/1.1\r\nHost: x\r\n\r\n"
+        with socket.create_connection(("127.0.0.1", self.port), timeout=1) as s:
+            s.sendall(req * 3)
+            got = b""
+            try:
+                while chunk := s.recv(65536):
+                    got += chunk
+            except TimeoutError:
+                pass
+        self.assertEqual(got.count(b"HTTP/1.1 200"), 3)
 
     def test_health_tells_nothing_secret(self):
         status, headers, body = self.request("GET", "/healthz")
