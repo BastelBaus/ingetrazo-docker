@@ -11,7 +11,7 @@
 # Debian 13 (trixie): PySide6 6.9 and later ship arm64 wheels for glibc 2.39+
 # only; on bookworm (2.36) pip falls back to PySide6 6.8 there, which lacks
 # what IngeTrazo needs (QVector3D(QVector3D)), and IngeTrazo does not start.
-FROM python:3.12-slim-trixie
+FROM python:3.15-slim-trixie
 
 # Which IngeTrazo to build. Headless mode is in IngeTrazo 0.6.3; the sheet
 # and scene tools the web viewer needs come with ingelibre/ingetrazo#1544 (and
