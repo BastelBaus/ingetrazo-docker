@@ -11,7 +11,7 @@
 # Debian 13 (trixie): PySide6 6.9 and later ship arm64 wheels for glibc 2.39+
 # only; on bookworm (2.36) pip falls back to PySide6 6.8 there, which lacks
 # what IngeTrazo needs (QVector3D(QVector3D)), and IngeTrazo does not start.
-FROM python:3.12-slim-trixie
+FROM python:3.15-slim-trixie
 
 # Which IngeTrazo to build: an upstream release tag. Since 0.6.6 everything
 # the MCP gateway and the web viewer need is upstream (sheets and scenes over
