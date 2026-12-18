@@ -277,7 +277,7 @@ class HttpTest(unittest.TestCase):
     def test_health_tells_nothing_secret(self):
         status, headers, body = self.request("GET", "/healthz")
         self.assertEqual(status, 200)
-        self.assertEqual(set(body), {"status", "build"})
+        self.assertEqual(set(body), {"status", "build", "instance"})
         self.assertNotIn(TOKEN, json.dumps(body))
         self.assertEqual(headers.get("Cache-Control"), "no-store")
         # Query strings do not change that.
