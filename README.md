@@ -36,7 +36,7 @@ The container starts one IngeTrazo **without a window** (`--headless --ai-bridge
 |---|---|---|
 | `POST /call` | bearer token | `{"tool", "args", "timeout"?}` → IngeTrazo's bridge reply `{"ok", "result" \| "error"}` |
 | `POST /rpc` | bearer token | `mcp` mode: one MCP JSON-RPC message through IngeTrazo's own handler (`scripts/ingetrazo_mcp.py`) |
-| `GET /healthz` | – | `ok`, `busy` (a call is running) or 503 (`starting`, `blocked`, IngeTrazo gone) |
+| `GET /healthz` | – | `ok`, `busy` (a call is running) or 503 (`starting`, `blocked`, IngeTrazo gone); `build` (the IngeTrazo it runs) and `instance` (new at every start of the engine, so a client notices a restart) |
 
 Guard rails, besides the token:
 
