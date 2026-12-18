@@ -8,17 +8,19 @@
 # (https://github.com/BastelBaus/ingetrazo-web-viewer) over an internal
 # network: ENGINE_MODE=mcp for the gateway, render (default) for the viewer.
 
-FROM python:3.12-slim-bookworm
+# Debian 13 (trixie): PySide6 6.9 and later ship arm64 wheels for glibc 2.39+
+# only; on bookworm (2.36) pip falls back to PySide6 6.8 there, which lacks
+# what IngeTrazo needs (QVector3D(QVector3D)), and IngeTrazo does not start.
+FROM python:3.12-slim-trixie
 
-# Which IngeTrazo to build. Headless mode is in IngeTrazo 0.6.3; the sheet
-# and scene tools the web viewer needs come with ingelibre/ingetrazo#1544 (and
-# #1586, #1683, #1685; tracked in ingelibre/ingetrazo#1717). Until those
-# are merged upstream the default is their branch on the fork, pinned by
-# commit so a build is reproducible. Then: INGETRAZO_REPO=
-# https://github.com/ingelibre/ingetrazo and INGETRAZO_REF=<release tag>
-# (CI already builds an upstream release, see .github/workflows/ci.yml).
-ARG INGETRAZO_REPO=https://github.com/BastelBaus/ingetrazo
-ARG INGETRAZO_REF=187e43f9bc85a28b513f1d0b3f9c68a55dbf47a4
+# Which IngeTrazo to build: an upstream release tag. Since 0.6.6 everything
+# the MCP gateway and the web viewer need is upstream (sheets and scenes over
+# MCP, INGETRAZO_AI_TIMEOUT, --no_mcp_python, GLB layers; see
+# ingelibre/ingetrazo#1717), so the image no longer builds from a fork. CI's
+# "upstream" job checks the newest release (tests/upstream_ready.py) and shows
+# when this tag can be raised.
+ARG INGETRAZO_REPO=https://github.com/ingelibre/ingetrazo
+ARG INGETRAZO_REF=v0.6.6
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -38,8 +40,8 @@ RUN apt-get update \
       libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 \
       libxcb-xfixes0 libxcb-xkb1 libxcb-sync1 libxcb-shm0 \
       libxrender1 libxi6 libxext6 libsm6 libice6 \
-      libfontconfig1 libfreetype6 libdbus-1-3 libglib2.0-0 \
-      libasound2 libpulse0 libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 \
+      libfontconfig1 libfreetype6 libdbus-1-3 libglib2.0-0t64 \
+      libasound2t64 libpulse0 libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 \
       fonts-dejavu-core fonts-liberation \
  && rm -rf /var/lib/apt/lists/*
 
@@ -83,6 +85,10 @@ ENV QT_QPA_PLATFORM=xcb \
     PYTHONPATH=/opt/ingetrazo-docker
 
 # The install is complete (shaders, translations, textures…).
+# The same Qt on every architecture: a PySide6 IngeTrazo can start with.
+RUN python -c "from PySide6 import __version__ as v; from PySide6.QtGui import QVector3D; \
+QVector3D(QVector3D(1, 2, 3)); print('PySide6', v)" \
+ || { echo "ERROR: this PySide6 is too old for IngeTrazo (needs QVector3D(QVector3D), PySide6 6.9+)" >&2; exit 1; }
 RUN python /opt/ingetrazo/main.py --check
 
 USER ingetrazo

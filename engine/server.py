@@ -17,7 +17,9 @@ users and rights and have no IngeTrazo themselves).
   ``{"ok": false, "error": "..."}``.
 ``POST /rpc``  (``mcp`` mode) one MCP JSON-RPC message through IngeTrazo's
   own handler → its reply (``null`` for a notification).
-``GET /healthz``  the same probe as the MCP service (no token).
+``GET /healthz``  the same probe as the MCP service (no token), plus
+  ``build``: the IngeTrazo build inside, so the viewer knows when to render
+  its pictures again.
 
 ``/call`` and ``/rpc`` need ``Authorization: Bearer <ENGINE_TOKEN>``.
 
@@ -61,7 +63,7 @@ ENGINE_TOOLS = frozenset({
 WRITE_TOOLS = frozenset({"export_pdf", "export_view", "export_file",
                          "screenshot", "render_sheet", "save_document"})
 #: Without a ``path`` these answer with the image itself and write nothing.
-INLINE_TOOLS = frozenset({"render_sheet", "screenshot"})
+INLINE_TOOLS = frozenset({"render_sheet", "screenshot", "export_view"})
 #: Tools whose ``path`` is read, always below the data folder.
 READ_TOOLS = frozenset({"open_document", "import_file"})
 #: Never, in either mode: the container's lifetime is Docker's.
@@ -93,7 +95,8 @@ def engine_token(create: bool = False) -> str:
         if not create:
             return ""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+    # Not the PID: engines in different containers often have the same one.
+    tmp = path.with_name(path.name + f".{secrets.token_hex(8)}.tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(secrets.token_hex(32))
@@ -165,12 +168,25 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        if status >= 400 or self._unread_body():
+            # The body may be unread: never take it for the next request.
+            self.send_header("Connection", "close")
+            self.close_connection = True
         self.end_headers()
         self.wfile.write(data)
+
+    def _unread_body(self) -> bool:
+        """A body this handler never reads: on a GET, or chunked (only
+        Content-Length is supported)."""
+        if self.headers.get("Transfer-Encoding"):
+            return True
+        return self.command != "POST" and (self.headers.get("Content-Length") or "0") != "0"
 
     def do_GET(self):
         if urlsplit(self.path).path == "/healthz":
             status, body = app.probe(MAX_BUSY)
+            if APP_REF:
+                body = {**body, "build": APP_REF}
             return self._json(status, body)
         return self._json(404, {"error": "not found"})
 
@@ -227,6 +243,9 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    # Several render workers and the gateway at once: the default listen
+    # queue of 5 resets connections in a burst.
+    request_queue_size = 64
 
     def handle_error(self, request, client_address):
         """A client that hangs up early (a health probe's timeout) is no
@@ -240,11 +259,12 @@ class Server(ThreadingHTTPServer):
 app: App
 TOKEN = ""
 MODE = "render"
+APP_REF = ""    # "IngeTrazo <commit> (<date>)", from the image's BUILD_REF
 MAX_BUSY = float(os.environ.get("HEALTH_MAX_BUSY_SECONDS") or 900)
 
 
 def main() -> None:
-    global app, TOKEN, MODE
+    global app, TOKEN, MODE, APP_REF
     MODE = _mode()
     TOKEN = _token()
     app = App()
@@ -256,6 +276,8 @@ def main() -> None:
         app_ref = build.read_text(encoding="utf-8").strip()
     except OSError:
         app_ref = "IngeTrazo (unknown build)"
+    else:
+        APP_REF = app_ref
     log(f"ingetrazo-docker {os.environ.get('INGETRAZO_DOCKER_VERSION') or 'dev'}; {app_ref}")
     if MODE == "mcp":
         log(f"MCP engine on :{port}/rpc and /call; data {DATA_DIR}")

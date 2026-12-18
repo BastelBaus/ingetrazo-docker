@@ -79,9 +79,13 @@ The checks:
   Merge commits are not checked. Takes seconds.
 - **smoke**: shellcheck, unit tests, the image built for amd64, and a short end-to-end run of an
   engine in both modes (`tests/smoke.sh`). Takes a few minutes, so it runs on every PR.
-- **full test** (planned): the long run before a release. It runs only on PRs into `main`, i.e. release
-  and hotfix PRs. Its scope is still open. Candidates: the image for amd64 and arm64, the smoke test on both, the
-  auth, OAuth and folder smoke tests, and rendering a sample model with all its sheets and views.
+- **full test** (`.github/workflows/full.yml`): the long run before a release. It runs on PRs into `main`
+  (release and hotfix PRs), on a PR labelled `full-test`, and by hand. On amd64 and
+  arm64 (native runners): the unit tests including the slow ones (`FULL_TEST=1`), the image, the smoke test
+  and `tests/full.sh`: every sheet, view and the 3D model of an example rendered and checked on disk, the
+  container's guard rails tried from inside (no root, read-only mounts, the secret file's mode), two engines
+  racing for one secret, and an engine that loses IngeTrazo. Then a scan of the image for known
+  vulnerabilities (report only). Takes much longer than *smoke*; the check to require is `full test`.
 
 ### Status today
 
@@ -92,8 +96,8 @@ Not everything above is configured yet:
 - Ruleset *main: smoke*: *smoke* required on `main`. No bypass.
 - Ruleset *main: review (admins may bypass)*: 1 code-owner approval on `main`; repository admins may
   bypass it when they merge a PR.
-- Open: *smoke* as a required check on `dev`; rules for `release/*` and tags `v*`; the *full test*
-  workflow and making it required on `main`; `dev` as the default branch (it is still `main`).
+- Open: *smoke* as a required check on `dev`; rules for `release/*` and tags `v*`; making *full test*
+  required on `main`; `dev` as the default branch (it is still `main`).
 - Auto-merge is switched on for the repository. GitHub cannot switch it off for one branch, so on `main`
   the required review keeps the merge in a maintainer's hands; nobody arms auto-merge on PRs into `main`.
 
