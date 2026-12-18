@@ -19,7 +19,8 @@ users and rights and have no IngeTrazo themselves).
   own handler → its reply (``null`` for a notification).
 ``GET /healthz``  the same probe as the MCP service (no token), plus
   ``build``: the IngeTrazo build inside, so the viewer knows when to render
-  its pictures again.
+  its pictures again, and ``instance``: new at every start of the engine,
+  so the viewer knows when no document is open any more.
 
 ``/call`` and ``/rpc`` need ``Authorization: Bearer <ENGINE_TOKEN>``.
 
@@ -185,6 +186,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if urlsplit(self.path).path == "/healthz":
             status, body = app.probe(MAX_BUSY)
+            body = {**body, "instance": INSTANCE}
             if APP_REF:
                 body = {**body, "build": APP_REF}
             return self._json(status, body)
@@ -260,6 +262,10 @@ app: App
 TOKEN = ""
 MODE = "render"
 APP_REF = ""    # "IngeTrazo <commit> (<date>)", from the image's BUILD_REF
+#: New at every start of the engine: a client that sees it change knows the
+#: engine started again, with no document open (ingetrazo-web-viewer#14).
+#: Random, says nothing about the host or the token.
+INSTANCE = secrets.token_hex(8)
 MAX_BUSY = float(os.environ.get("HEALTH_MAX_BUSY_SECONDS") or 900)
 
 
