@@ -166,14 +166,22 @@ class RoundTripTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_health(self):
-        self.assertEqual(get(self.url, "/healthz"), (200, {"status": "ok"}))
+        self.assertEqual(get(self.url, "/healthz"),
+                         (200, {"status": "ok", "instance": engine_server.INSTANCE}))
         self.fake.up = False
         self.assertEqual(get(self.url, "/healthz")[0], 503)
 
     def test_health_names_the_build(self):
         with mock.patch.object(engine_server, "APP_REF", "IngeTrazo abc (date)"):
             self.assertEqual(get(self.url, "/healthz"),
-                             (200, {"status": "ok", "build": "IngeTrazo abc (date)"}))
+                             (200, {"status": "ok", "instance": engine_server.INSTANCE,
+                                    "build": "IngeTrazo abc (date)"}))
+
+    def test_health_names_this_start(self):
+        # Random per start: a client tells a restarted engine by it.
+        _status, body = get(self.url, "/healthz")
+        self.assertRegex(body["instance"], r"^[0-9a-f]{16}$")
+        self.assertEqual(get(self.url, "/healthz")[1]["instance"], body["instance"])
 
     def test_call(self):
         status, reply = post(self.url, "/call", {"tool": "list_sheets", "args": {}})
