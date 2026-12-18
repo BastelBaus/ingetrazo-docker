@@ -1,8 +1,8 @@
 # Build the engine image and run the end-to-end smoke test (an engine in
 # each mode). ingetrazo-web-viewer tests its services against :dev.
 # "upstream" builds the engine from IngeTrazo's newest release instead of
-# the fork: informational, it shows when the container can switch
-# (ingelibre/ingetrazo#1717).
+# the tag pinned in the Dockerfile: informational, it shows when the tag can
+# be raised.
 name: CI
 
 on:
@@ -48,7 +48,7 @@ jobs:
         run: tests/smoke.sh
 
 
-  # IngeTrazo's newest upstream release instead of the fork: does it have
+  # IngeTrazo's newest upstream release instead of the pinned tag: does it have
   # what the container needs (tests/upstream_ready.py)? Green with a warning
   # while it does not; once it does, the full smoke test runs on it too.
   upstream:

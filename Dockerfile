@@ -13,19 +13,14 @@
 # what IngeTrazo needs (QVector3D(QVector3D)), and IngeTrazo does not start.
 FROM python:3.12-slim-trixie
 
-# Which IngeTrazo to build. Headless mode is in IngeTrazo 0.6.3; the sheet
-# and scene tools the web viewer needs come with ingelibre/ingetrazo#1544 (and
-# #1586, #1683, #1685; tracked in ingelibre/ingetrazo#1717). Until those
-# are merged upstream the default is the fork's integration branch
-# deploy/docker: upstream main plus the open pull requests that concern the
-# web viewer (#1544, #1586, #1683, #1685, #1690, #1532, #1545, #1543, #1542,
-# #1720, #1692), pinned by commit so a build is reproducible. When upstream
-# merges one, deploy/docker is rebuilt from the new main with the rest. Once
-# all are merged: INGETRAZO_REPO=https://github.com/ingelibre/ingetrazo and
-# INGETRAZO_REF=<release tag> (CI already builds an upstream release, see
-# .github/workflows/ci.yml).
-ARG INGETRAZO_REPO=https://github.com/BastelBaus/ingetrazo
-ARG INGETRAZO_REF=65b9810629c8aef8dfdef985056fd0cf863beea0
+# Which IngeTrazo to build: an upstream release tag. Since 0.6.6 everything
+# the MCP gateway and the web viewer need is upstream (sheets and scenes over
+# MCP, INGETRAZO_AI_TIMEOUT, --no_mcp_python, GLB layers; see
+# ingelibre/ingetrazo#1717), so the image no longer builds from a fork. CI's
+# "upstream" job checks the newest release (tests/upstream_ready.py) and shows
+# when this tag can be raised.
+ARG INGETRAZO_REPO=https://github.com/ingelibre/ingetrazo
+ARG INGETRAZO_REF=v0.6.6
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONDONTWRITEBYTECODE=1 \

@@ -17,13 +17,10 @@ engines together. This repository builds the engine image:
 
 IngeTrazo itself is not modified: the image builds it from a git ref on GitHub.
 
-> **Status:** early. Headless mode is in IngeTrazo 0.6.3. What the web viewer still needs from the fork
-> ([#1544](https://github.com/ingelibre/ingetrazo/pull/1544) sheets and scenes over MCP,
-> [#1586](https://github.com/ingelibre/ingetrazo/pull/1586), [#1683](https://github.com/ingelibre/ingetrazo/pull/1683),
-> [#1685](https://github.com/ingelibre/ingetrazo/pull/1685)) is tracked in
-> [ingelibre/ingetrazo#1717](https://github.com/ingelibre/ingetrazo/issues/1717). Until it is merged, the image
-> builds from the fork, pinned to a commit; CI also builds and checks the newest upstream release (job *upstream*,
-> informational) to show when it can switch.
+> **Status:** early. The image builds IngeTrazo from an upstream release tag (default `v0.6.6`, the first
+> release with everything the web viewer needs, see
+> [ingelibre/ingetrazo#1717](https://github.com/ingelibre/ingetrazo/issues/1717)). CI also builds and checks the
+> newest upstream release (job *upstream*, informational) to show when the tag can be raised.
 
 > **Moved:** until late November 2026 this repository also held the MCP server with its users and OAuth and the
 > live viewer, all in one container. Those now live in ingetrazo-web-viewer (with their history); the images
@@ -79,12 +76,12 @@ Volumes: `/data` (models; read-only for `render`), `/cache` (`render`: shared wi
 ```sh
 docker build -t ingetrazo-docker:dev .
 docker build -t ingetrazo-docker:upstream \
-  --build-arg INGETRAZO_REPO=https://github.com/ingelibre/ingetrazo --build-arg INGETRAZO_REF=v0.6.3.3 .
+  --build-arg INGETRAZO_REF=v0.6.6 .
 IMAGE=ingetrazo-docker:dev tests/smoke.sh     # a few minutes, every PR
 IMAGE=ingetrazo-docker:dev tests/full.sh      # the long run before a release
 ```
 
-`INGETRAZO_REPO` / `INGETRAZO_REF` choose the IngeTrazo (default: the fork, pinned to a commit);
+`INGETRAZO_REPO` / `INGETRAZO_REF` choose the IngeTrazo (default: upstream, release tag `v0.6.6`);
 `INGETRAZO_DOCKER_REF` is this repo's version, logged at start. `python tests/upstream_ready.py <app dir>` says
 whether an IngeTrazo checkout has what the web viewer needs.
 
